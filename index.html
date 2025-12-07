@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KBO LEGEND 2025: REMASTER (Final)</title>
+    <style>
+        /* [CSS: Core Theme & Layout] */
+        :root {
+            --bg-color: #050505; 
+            --panel-bg: #121212;
+            --accent-color: #00ffea; 
+            --sub-accent: #0088ff;
+            --danger-color: #ff3333; 
+            --love-color: #ff69b4;
+            --text-color: #e0e0e0;
+            --header-height: 50px; 
+            --nav-height: 50px; 
+            --info-height: 35px;
+            --footer-height: 140px;
+        }
+        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-color);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            height: 100vh; width: 100vw; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* --- LAYERS & OVERLAYS --- */
+        #loading-popup { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.8); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; 
+        }
+        .load-box { background: #111; padding: 30px; border-radius: 20px; border: 2px solid var(--accent-color); text-align: center; width: 80%; max-width: 300px; }
+        .load-bar-bg { width: 100%; height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin-top: 15px; }
+        .load-bar-fill { width: 0%; height: 100%; background: var(--accent-color); transition: width 0.3s; }
+
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); 
+            z-index: 6000; 
+            align-items: center; justify-content: center; backdrop-filter: blur(3px);
+        }
+        .modal-box {
+            background: #151515; border: 2px solid var(--accent-color); padding: 20px;
+            border-radius: 15px; width: 90%; max-width: 400px; max-height: 85vh;
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+        }
+        .modal-close-btn {
+            position: absolute; top: 10px; right: 10px; background: #333; color: white;
+            border: 1px solid #555; border-radius: 5px; padding: 5px 12px; cursor: pointer; font-weight: bold; z-index: 10;
+        }
+        .modal-header { text-align:center; font-size:1.2rem; color:#ffd700; margin-bottom:15px; border-bottom:1px solid #333; padding-bottom:10px; font-weight:bold; }
+
+        /* TITLE SCREEN */
+        #title-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #1a1a1a 0%, #000000 100%);
+            z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .title-logo { font-size: 2.5rem; font-weight: 900; color: var(--accent-color); text-shadow: 0 0 20px var(--accent-color); margin-bottom: 50px; text-align: center; line-height: 1.2; }
+        .title-step { display: none; flex-direction: column; align-items: center; width: 100%; }
+        .title-step.active { display: flex; animation: fadeIn 0.5s; }
+        .title-btn {
+            width: 250px; padding: 15px; margin: 10px; background: transparent; border: 2px solid var(--accent-color);
+            color: white; font-size: 1.2rem; font-weight: bold; cursor: pointer; border-radius: 30px; transition: 0.3s;
+        }
+        .title-btn:hover { background: var(--accent-color); color: black; box-shadow: 0 0 20px var(--accent-color); }
+        #title-api-key { width: 250px; padding: 12px; border-radius: 10px; border: 1px solid #444; background: #222; color: white; margin-bottom: 20px; text-align: center; font-size: 0.9rem; }
+
+        /* WIZARD */
+        #wizard-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 4000; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+ .step-screen { 
+    display: none; 
+    width: 100%; 
+    max-width: 400px; 
+    text-align: center; 
+    border: 1px solid #333; 
+    padding: 25px; 
+    border-radius: 20px; 
+    background: #111; 
+    margin: auto; 
+    
+    /* ▼ 추가된 부분: 내용이 길면 스크롤 생성 */
+    max-height: 85vh; 
+    overflow-y: auto;
+}
+        .step-screen.active { display: block; animation: fadeIn 0.5s; }
+        h2 { color: var(--accent-color); margin-bottom: 20px; font-size: 1.5rem; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 6px; font-size: 0.85rem; color: #888; font-weight: bold; }
+        input, select { width: 100%; padding: 12px; background: #222; border: 1px solid #444; color: white; border-radius: 8px; font-size: 1rem; }
+        .wiz-btn { width: 100%; padding: 14px; background: var(--accent-color); color: #000; border: none; border-radius: 10px; font-weight: 900; margin-top: 20px; cursor: pointer; }
+
+        /* MAIN APP LAYOUT */
+        #game-app { display: none; flex-direction: column; height: 100%; position: relative; z-index: 10; }
+        
+        #header {
+            height: var(--header-height); background: #080808; border-bottom: 1px solid #222;
+            display: flex; justify-content: space-between; align-items: center; padding: 0 15px; flex-shrink: 0;
+            z-index: 500; position: relative;
+        }
+        #header-ap { font-size: 0.9rem; font-weight: bold; color: var(--accent-color); border: 1px solid var(--accent-color); padding: 4px 8px; border-radius: 6px; margin-right:5px;}
+        #header-condition { font-size: 0.9rem; font-weight: bold; color: #ff69b4; border: 1px solid #ff69b4; padding: 4px 8px; border-radius: 6px; }
+
+        #util-bar { display: flex; gap: 15px; font-size: 1.4rem; cursor: pointer; }
+        .util-btn { position: relative; }
+        .util-btn.active::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background: red; border-radius: 50%; box-shadow: 0 0 5px red; animation: pulseRed 1s infinite; }
+
+        #top-nav { height: var(--nav-height); background: #151515; display: flex; overflow-x: auto; flex-shrink: 0; border-bottom: 1px solid #222; z-index: 500; position: relative; }
+        .nav-tab {
+            flex: 1; min-width: 65px; background: none; border: none; color: #666;
+            font-size: 0.8rem; font-weight: bold; cursor: pointer;
+            border-bottom: 3px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .nav-tab.active { color: var(--accent-color); border-bottom-color: var(--accent-color); background: rgba(0,255,234,0.05); }
+        .nav-tab.tab-noti::after { content: 'N'; position: absolute; top: 5px; right: 10px; background: #ff69b4; color: white; font-size: 0.6rem; padding: 2px 4px; border-radius: 50%; animation: pulseRed 1s infinite; }
+
+        #info-bar {
+            height: var(--info-height); background: #222; border-bottom: 1px solid #333;
+            display: flex; align-items: center; justify-content: center;
+            color: #ddd; font-size: 0.85rem; flex-shrink: 0; z-index: 500; position: relative;
+            font-weight: bold;
+        }
+
+        #main-content { flex: 1; position: relative; overflow: hidden; background: var(--panel-bg); z-index: 50; }
+        .tab-pane { display: none; width: 100%; height: 100%; overflow-y: auto; padding: 15px; padding-bottom: 200px; }
+        .tab-pane.active { display: block; }
+
+        .gm-msg, .user-msg { 
+            white-space: pre-wrap; font-family: 'Pretendard', sans-serif; 
+            font-size: 1.0rem; 
+            line-height: 1.6; 
+            margin-bottom: 20px; 
+            word-break: break-word; 
+            padding: 5px;
+        }
+        .gm-msg { color: #eee; }
+        .user-msg { text-align: right; color: var(--accent-color); font-weight: bold; padding: 10px; border-right: 2px solid var(--accent-color); background: rgba(0,255,234,0.05); }
+        
+        /* TABS UI */
+        .myinfo-container { background: #1a1a1a; border-radius: 10px; border: 1px solid #333; margin-bottom: 15px; padding: 15px; }
+        .myinfo-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+        .myinfo-detail { font-size: 0.85rem; color: #888; margin-top: 5px; border-top:1px solid #333; padding-top:5px; }
+        .ovr-badge { background: var(--accent-color); color: black; padding: 4px 8px; border-radius: 6px; font-weight: 900; }
+        
+        .sub-nav { display: flex; gap: 5px; margin-bottom: 20px; background: #222; padding: 4px; border-radius: 25px; width: fit-content; margin: 0 auto 20px auto; }
+        .sub-pill { padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; color: #888; cursor: pointer; transition: 0.2s; }
+        .sub-pill.active { background: var(--accent-color); color: #000; font-weight: bold; }
+        .sub-view { display: none; animation: fadeIn 0.3s; } .sub-view.active { display: block; }
+
+        .asset-card { background: linear-gradient(135deg, #252525, #151515); padding: 25px; border-radius: 15px; border: 1px solid #444; text-align: center; }
+        .asset-total { font-size: 1.8rem; font-weight: bold; color: #ffd700; margin-bottom: 10px; font-family: monospace; }
+        .asset-row { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #333; font-size: 0.9rem; }
+        .asset-clickable { cursor: pointer; color: #ddd; text-decoration: underline; }
+        
+        .property-list { margin-top: 20px; background: #181818; padding: 15px; border-radius: 10px; border: 1px solid #333; }
+        .prop-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; padding: 10px 0; }
+        .prop-btn { padding: 5px 10px; background: #333; color: white; border: 1px solid #555; border-radius: 5px; font-size: 0.8rem; cursor: pointer; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+        .stat-box { background: #1a1a1a; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #333; }
+        .stat-box.highlight { border-color: var(--accent-color); background: #222; }
+        .sb-label { display: block; font-size: 0.75rem; color: #888; margin-bottom: 5px; }
+        .sb-val { font-size: 1.1rem; font-weight: bold; color: #eee; }
+        .stat-row { display: flex; align-items: center; margin-bottom: 12px; font-size: 0.9rem; }
+        .stat-label { color: #aaa; font-weight: bold; font-size: 0.85rem; }
+        .stat-track { flex: 1; height: 10px; background: #333; border-radius: 5px; margin: 0 12px; overflow: hidden; }
+        .stat-fill { height: 100%; background: linear-gradient(90deg, #0088ff, #00ffea); width: 0%; transition: width 0.8s; }
+        .stat-fill.pink { background: linear-gradient(90deg, #ff00cc, #ff6666); }
+        .stat-fill.purple { background: linear-gradient(90deg, #800080, #dda0dd); }
+        .secret-panel { background: #120505; border: 1px solid #550000; padding: 20px; border-radius: 12px; color: #ffaaaa; }
+
+        .heroine-card { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 15px; margin-bottom: 12px; display: flex; align-items: center; cursor: pointer; }
+        .heroine-card.card-glow { border: 2px solid #ff69b4; box-shadow: 0 0 10px #ff69b4; animation: pulseRed 2s infinite; }
+        .h-thumb { width: 50px; height: 50px; background: #252525; border-radius: 50%; margin-right: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+        .h-info { flex: 1; }
+        .h-row { display: flex; align-items: center; margin-bottom: 5px; font-size: 0.8rem; }
+        .h-bar-bg { flex: 1; height: 6px; background: #333; margin: 0 8px; border-radius: 3px; overflow: hidden; }
+        .hd-bar-group { margin-bottom: 15px; }
+        .hd-bar-header { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 5px; color: #bbb; font-weight: bold; }
+        .hd-bar-bg { width: 100%; height: 12px; background: #333; border-radius: 6px; overflow: hidden; }
+        .hd-bar-fill { height: 100%; transition: width 0.5s; }
+        .hd-bar-fill.love { background: var(--love-color); }
+        .hd-bar-fill.ntr { background: #800080; }
+        .hd-header-sub { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; padding-bottom:10px; border-bottom:1px solid #222; }
+        .hd-main-name { font-size: 1.3rem; font-weight: bold; color: white; }
+        .hd-sub-info { font-size: 0.85rem; color: #888; }
+        .hd-status-bar { font-size: 0.85rem; color: #00ffea; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; background: #1a1a1a; padding: 8px; border-radius: 8px; border: 1px solid #333; }
+        .hd-status-dot { width: 8px; height: 8px; background: #00ffea; border-radius: 50%; animation: pulseRed 2s infinite; }
+        .hd-tags-area { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; }
+        .hd-tag { background: #222; color: #ccc; border: 1px solid #444; padding: 4px 10px; border-radius: 15px; font-size: 0.75rem; }
+        .hd-likes-area { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .hd-like-box { background: #1a1015; border: 1px solid #442222; padding: 10px; border-radius: 8px; font-size: 0.8rem; color: #ddd; }
+        .hd-like-box.good { background: #101a15; border-color: #224422; }
+        .hd-clothes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+        .hd-clothes-item { background: #222; padding: 8px; border-radius: 5px; font-size: 0.85rem; color: #ddd; border: 1px solid #333; display:flex; align-items:center; }
+        .hd-clothes-icon { margin-right:5px; font-size:1rem; }
+        .hd-secret-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; margin-bottom: 10px; background: #220000; padding:10px; border-radius:8px; border:1px solid #440000; font-weight:bold; color:#ffaaaa; font-size:0.9rem; }
+        .hd-section { margin-bottom: 15px; border-bottom: 1px solid #222; padding-bottom: 10px; transition: border 0.3s; }
+        .hd-section.section-changed { border: 2px solid #ffd700; box-shadow: 0 0 10px #ffd700; border-radius: 8px; padding: 10px; }
+        .hd-label { color: #888; font-size: 0.8rem; font-weight: bold; margin-bottom: 5px; display: block; }
+        .hd-box { font-size: 0.95rem; color: #ddd; white-space: pre-wrap; }
+        .hd-bubble { background: #222; padding: 10px; border-radius: 10px; font-style: italic; color: #fff; border: 1px solid #333; }
+        .hd-change-reason { color: #ffff00; font-size: 0.8rem; margin-left: 8px; font-weight: normal; }
+        .heroine-manage-bar { display:flex; gap:10px; margin-bottom:15px; }
+        .hm-btn { flex:1; padding:10px; border-radius:8px; border:1px solid #444; background:#222; color:#ddd; cursor:pointer; font-weight:bold; font-size:0.9rem; }
+        .hm-btn:hover { background:#333; border-color:white; }
+
+        .profile-info-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .pi-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 0.9rem;
+        }
+        .pi-label { color: #888; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        .pi-val { color: #eee; font-weight: bold; text-align: right; }
+
+        .rank-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .rank-table th { background: #222; padding: 10px; } .rank-table td { padding: 10px; border-bottom: 1px solid #222; text-align: center; color: #ddd; }
+        .roster-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; } 
+        .player-card { background: #1a1a1a; padding: 10px; border-radius: 6px; border: 1px solid #333; font-size: 0.85rem; }
+
+        /* --- FOOTER --- */
+        #footer-area {
+            position: fixed; bottom: 0; left: 0; width: 100%; 
+            background: rgba(18, 18, 18, 0.98); border-top: 1px solid #333; z-index: 1000; 
+            display: flex; flex-direction: column; box-shadow: 0 -5px 20px rgba(0,0,0,0.5);
+        }
+        #sub-actions { 
+            display: none; flex-wrap: wrap; gap: 8px; padding: 10px 15px 0 15px; 
+            max-height: 200px; overflow-y: auto; background: #161616; border-bottom: 1px solid #222;
+        }
+        .sub-act-btn { 
+            flex: 1 1 45%; padding: 10px; background: #252525; border: 1px solid #444; color: #ddd; 
+            border-radius: 8px; font-size: 0.9rem; cursor: pointer; text-align: center; 
+        }
+        /* 잠긴 버튼 스타일 */
+        .sub-act-btn.locked { filter: grayscale(100%); opacity: 0.4; pointer-events: none; position: relative; }
+        .sub-act-btn.locked::after { content: '🔒'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; text-shadow: 0 0 5px black; }
+        .reason-badge { font-size: 0.7rem; color: #ff3333; display: block; margin-top: 3px; font-weight: normal; }
+
+        .sub-act-btn:hover { background: #333; border-color: var(--accent-color); color: white; }
+        .sub-act-btn.disabled { opacity: 0.4; pointer-events: none; border-color: #555; color: #777; }
+        .sub-act-header { width: 100%; text-align: center; color: #ffd700; font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        
+        #action-panel { transition: max-height 0.3s ease-in-out; overflow: hidden; max-height: 100px; }
+        #action-panel.minimized { max-height: 0px; }
+        .act-toggle-bar { width: 100%; padding: 5px; background: #111; text-align: center; color: #666; font-size: 0.75rem; cursor: pointer; border-bottom: 1px solid #222; border-top: 1px solid #222; }
+        #main-actions { display: flex; gap: 8px; padding: 10px; }
+        .act-btn { 
+            flex: 1; padding: 12px 5px; border-radius: 10px; border: 1px solid #444; background: #222; 
+            color: white; font-weight: bold; cursor: pointer; text-align: center; font-size: 0.9rem; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+        }
+        .act-btn:active { transform: scale(0.95); }
+        .act-btn.train { border-color: #0088ff; color: #0088ff; }
+        .act-btn.rest { border-color: #00ffea; color: #00ffea; }
+        .act-btn.date { border-color: #ff69b4; color: #ff69b4; }
+        .act-btn.etc { border-color: #ffd700; color: #ffd700; }
+        .etc-badge { position: absolute; top: -5px; right: -5px; background: red; color: white; font-size: 0.7rem; padding: 2px 6px; border-radius: 10px; border: 1px solid #111; display: none; animation: pulseRed 1s infinite; }
+
+        #manual-input-area { display: flex; gap: 8px; padding: 10px; background: #080808; border-top: 1px solid #333; }
+        #chat-input { flex: 1; background: #1a1a1a; border: 1px solid #333; color: white; padding: 10px; border-radius: 8px; font-size: 0.95rem; }
+        #chat-send-btn { width: 50px; background: #333; color: var(--accent-color); border: 1px solid #444; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        /* Store/Save Specific */
+        .store-tabs { display:flex; margin-bottom:10px; gap:5px; }
+        .store-tab { flex:1; background:#222; border:1px solid #444; color:#888; padding:8px; border-radius:5px; cursor:pointer; text-align:center; font-size:0.9rem; }
+        .store-tab.active { background:#ffd700; color:black; font-weight:bold; }
+        .store-list { flex:1; overflow-y:auto; padding-right:5px; }
+        .store-item { background:#222; border:1px solid #333; border-radius:8px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+        .si-info { font-size:0.9rem; color:#ddd; }
+        .si-price { color:#ffd700; font-size:0.85rem; font-weight:bold; }
+        .si-btn { padding:6px 12px; border-radius:6px; border:none; font-weight:bold; font-size:0.8rem; cursor:pointer; margin-left:5px; }
+        .si-btn.buy { background:#0088ff; color:white; }
+        .si-btn.rent { background:#33cc33; color:black; }
+        .si-btn.sell { background:#ff3333; color:white; }
+        
+        .save-section-title { font-size: 0.9rem; color: #888; margin: 15px 0 5px 0; text-align: left; }
+        .slot-btn { width:100%; padding:12px; margin:5px 0; background:#222; border:1px solid #444; color:white; border-radius:8px; cursor:pointer; text-align:left; font-size: 0.9rem; display: flex; justify-content: space-between; }
+        .file-btn { width:100%; padding:15px; margin-top:10px; background:#0088ff; border:none; color:white; border-radius:10px; font-weight:bold; cursor:pointer; }
+        .file-input { display: none; }
+
+        /* Ledger Modal */
+        #ledger-list { max-height: 300px; overflow-y: auto; margin-top: 10px; }
+        .ledger-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #333; font-size: 0.9rem; color: #ddd; }
+        .ledger-date { color: #888; font-size: 0.8rem; width: 80px; }
+        .ledger-desc { flex: 1; text-align: left; padding: 0 10px; }
+        .ledger-amt { font-weight: bold; width: 100px; text-align: right; }
+        .amt-plus { color: #33cc33; } .amt-minus { color: #ff3333; }
+
+        /* Phone */
+        .phone-casing { 
+            width: 340px; height: 680px; background: #000; border: 4px solid #333; border-radius: 40px; 
+            position: relative; display: flex; flex-direction: column; 
+            box-shadow: 0 0 60px rgba(0,0,0,0.9); pointer-events: auto; 
+            margin: auto;
+        }
+        .power-btn { position: absolute; right: -7px; top: 130px; width: 5px; height: 50px; background: #444; border-radius: 3px; cursor: pointer; }
+        .phone-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: none; flex-direction: column; padding-top: 40px; overflow: hidden; border-radius: 35px; padding-bottom: 25px; pointer-events: auto; z-index: 20; }
+        .phone-screen.active { display: flex; }
+        .home-bar-area { position: absolute; bottom: 8px; width: 100%; height: 25px; display: flex; justify-content: center; align-items: center; cursor: pointer; z-index: 50; }
+        .home-bar { width: 130px; height: 5px; background: white; border-radius: 3px; opacity: 0.6; }
+        .home-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; padding: 50px 25px; }
+        .app-icon { display: flex; flex-direction: column; align-items: center; color: white; font-size: 0.8rem; cursor: pointer; position: relative; }
+        .app-badge { display: none; position: absolute; top: -5px; right: 10px; width: 18px; height: 18px; background: red; border-radius: 50%; border: 2px solid #000; color: white; font-size: 0.7rem; justify-content: center; align-items: center; font-weight: bold; }
+        .app-icon.has-noti .app-badge { display: flex; }
+        .icon-box { width: 62px; height: 62px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 8px; }
+        .bg-sms { background: #4cd964; } .bg-insta { background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); } .bg-secret { background: #111; border: 1px solid #ff3333; color: #ff3333; }
+        .app-header { height: 50px; background: #161616; border-bottom: 1px solid #222; display: flex; align-items: center; padding: 0 15px; color: white; font-weight: bold; justify-content: space-between; font-size: 1.1rem; }
+        .app-body { flex: 1; overflow-y: auto; background: #000; padding: 10px; }
+        .msg-list-item { padding: 15px; border-bottom: 1px solid #222; cursor: pointer; display: flex; align-items: center; }
+        .msg-list-item.unread { background: #1a1010; }
+        .msg-list-item.unread::after { content:'N'; color:red; font-weight:bold; margin-left:auto; }
+        .msg-p-thumb { width: 45px; height: 45px; background: #333; border-radius: 15px; margin-right: 12px; display: flex; align-items: center; justify-content: center; }
+        .msg-bubble { max-width: 70%; padding: 10px 14px; border-radius: 18px; margin-bottom: 8px; font-size: 0.95rem; line-height: 1.4; position: relative; }
+        .msg-left { background: #333; color: white; border-top-left-radius: 4px; align-self: flex-start; margin-left: 10px; }
+        .msg-right { background: #ffe812; color: black; border-top-right-radius: 4px; align-self: flex-end; font-weight: bold; }
+        .insta-profile-item { display: flex; align-items: center; padding: 12px; border-bottom: 1px solid #222; cursor: pointer; }
+        .insta-p-thumb { width: 45px; height: 45px; background: #333; border-radius: 50%; margin-right: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; border: 2px solid #000; }
+        .insta-p-thumb.new-post { border-color: #d62976; }
+        .insta-card { background: #1a1a1a; margin-bottom: 20px; border-radius: 10px; overflow: hidden; border: 1px solid #333; }
+        .insta-card-header { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #222; }
+        .insta-card-img { width: 100%; height: 200px; background: #222; display: flex; align-items: center; justify-content: center; color: #555; font-size: 3rem; }
+        .insta-card-footer { padding: 10px; font-size: 0.9rem; }
+        .gal-tabs { display: flex; border-bottom: 1px solid #333; background: #111; }
+        .gal-tab { flex: 1; padding: 12px; text-align: center; color: #666; cursor: pointer; font-size: 0.9rem; font-weight: bold; }
+        .gal-tab.active { color: white; border-bottom: 2px solid white; background: #222; }
+        .folder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 20px; }
+        .folder { background: #1a1a1a; padding: 20px; border-radius: 12px; text-align: center; cursor: pointer; border: 1px solid #333; }
+        .folder-icon { font-size: 2.5rem; margin-bottom: 8px; color: #5ac8fa; }
+        .folder.ntr .folder-icon { color: #ff3b30; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulseRed { 0% { box-shadow: 0 0 0 0 rgba(255,0,0,0.7); } 70% { box-shadow: 0 0 0 5px rgba(255,0,0,0); } }
+        #heroine-detail-view { display: none; }
+    </style>
+</head>
+<body>
+    <div id="ui-blocker" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; z-index:99999; cursor:wait;"></div>
+
+    <div id="loading-popup"><div class="load-box"><div style="color:white; font-size:1.2rem; font-weight:bold;">🏟️ 야구장 나라시 중...</div><div class="load-bar-bg"><div id="load-bar" class="load-bar-fill"></div></div></div></div>
+
+    <div id="store-modal" class="modal-overlay">
+        <div class="store-box modal-box">
+            <div class="modal-close-btn" onclick="document.getElementById('store-modal').style.display='none'">X</div>
+            <div class="store-header">🛒 LUXURY & ADULT STORE</div>
+            <div class="store-tabs">
+                <div class="store-tab active" onclick="renderStore('car')">🚗 차량</div>
+                <div class="store-tab" onclick="renderStore('house')">🏠 주거</div>
+                <div class="store-tab" onclick="renderStore('cloth')">👔 의류</div>
+                <div class="store-tab" onclick="renderStore('adult')">🔞 성인</div>
+            </div>
+            <div id="store-list-area" class="store-list"></div>
+        </div>
+    </div>
+
+    <div id="ledger-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-close-btn" onclick="document.getElementById('ledger-modal').style.display='none'">X</div>
+            <div class="modal-header" id="ledger-header">📋 가계부 상세 내역</div>
+            <div id="ledger-list"></div>
+        </div>
+    </div>
+
+    <div id="recruit-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-close-btn" onclick="document.getElementById('recruit-modal').style.display='none'">X</div>
+            <div class="modal-header">💞 히로인 영입</div>
+            <div style="text-align:center; margin-bottom:15px; color:#ccc; font-size:0.9rem;">어디서 인연을 찾아볼까요?</div>
+            <div class="list-grid">
+                <div class="recruit-btn" onclick="recruitHeroine('시내')">🏙️ 시내 번화가</div>
+                <div class="recruit-btn" onclick="recruitHeroine('구단')">🏟️ 야구장/구단</div>
+                <div class="recruit-btn" onclick="recruitHeroine('팬미팅')">🎤 팬미팅/행사</div>
+                <div class="recruit-btn" onclick="recruitHeroine('병원')">🏥 병원/재활센터</div>
+                <div class="recruit-btn" onclick="recruitHeroine('기타')">🔍 기타 장소</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="delete-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-close-btn" onclick="document.getElementById('delete-modal').style.display='none'">X</div>
+            <div class="modal-header" id="dm-header">히로인 관리</div>
+            <div id="dm-list" class="list-grid"></div>
+        </div>
+    </div>
+
+    <div id="save-modal" class="modal-overlay">
+        <div class="save-box modal-box">
+            <div class="modal-close-btn" onclick="document.getElementById('save-modal').style.display='none'">X</div>
+            <div id="slot-header" class="save-header">SAVE / LOAD</div>
+            <div class="save-section-title">☁️ 브라우저 슬롯 (간편)</div>
+            <button class="slot-btn" id="slot-1" onclick="saveToSlot(1)">Slot 1 <span style="color:#666">Empty</span></button>
+            <button class="slot-btn" id="slot-2" onclick="saveToSlot(2)">Slot 2 <span style="color:#666">Empty</span></button>
+            <button class="slot-btn" id="slot-3" onclick="saveToSlot(3)">Slot 3 <span style="color:#666">Empty</span></button>
+            <div class="save-section-title">📂 파일 관리 (백업/이동)</div>
+            <button class="file-btn" id="file-action-btn" onclick="handleFileAction()">파일로 저장하기</button>
+            <input type="file" id="file-uploader" class="file-input" accept=".json" onchange="loadFileFromFile(this)">
+        </div>
+    </div>
+
+    <div id="skip-modal" class="modal-overlay">
+        <div class="modal-box" style="text-align:center;">
+            <div class="modal-close-btn" onclick="document.getElementById('skip-modal').style.display='none'">X</div>
+            <div class="modal-header">⏩ 주간 스킵 (7일)</div>
+            <div style="color:#ccc; font-size:0.9rem; margin-bottom:20px;">일주일 동안 집중할 활동을 선택하세요.<br>(컨디션 70 이하일 경우 자동으로 휴식합니다)</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="skip-btn love" onclick="processSkipWeek('love')">💞 연애 집중 (데이트)</button>
+                <button class="skip-btn train" onclick="processSkipWeek('train')">🏋️‍♂️ 훈련 집중 (성장)</button>
+                <button class="skip-btn rest" onclick="processSkipWeek('rest')">🛌 완전 휴식 (요양)</button>
+            </div>
+        </div>
+    </div>
+<div id="title-screen">
+        <div class="title-logo">KBO LEGEND<br>2025</div>
+        
+        <div id="title-step-1" class="title-step active">
+            <input type="password" id="title-api-key" placeholder="Gemini API Key 입력">
+            <button class="title-btn" onclick="verifyApiKey()">🔑 입장 확인</button>
+        </div>
+
+        <div id="title-step-2" class="title-step">
+            <button class="title-btn" onclick="checkApiAndAction('new')">✨ NEW GAME</button>
+            <button class="title-btn" onclick="loadAutoSave()">🔄 이어하기 (Auto)</button>
+            <button class="title-btn" onclick="checkApiAndAction('load')">📂 LOAD GAME</button>
+        </div>
+    </div>
+
+    <div id="wizard-overlay">
+        <div id="step-start" class="step-screen active">
+            <h2>⚾ 선수 등록 (1/2)</h2>
+            <div class="input-group"><label>이름</label><input type="text" id="p-name" placeholder="선수 이름"></div>
+            <div class="input-group"><label>출신 고교</label><select id="p-highschool"><option value="덕수고">덕수고 (서울)</option><option value="서울고">서울고 (서울)</option><option value="휘문고">휘문고 (서울)</option><option value="경기고">경기고 (서울)</option><option value="경남고">경남고 (부산)</option><option value="부산고">부산고 (부산)</option><option value="광주제일고">광주제일고 (광주)</option><option value="북일고">북일고 (천안)</option><option value="유신고">유신고 (수원)</option><option value="경북고">경북고 (대구)</option><option value="마산용마고">마산용마고 (창원)</option><option value="제주고">제주고 (제주)</option></select></div>
+            <div class="input-group"><label>지명 구단</label><select id="p-team"><option value="KIA">KIA</option><option value="Samsung">삼성</option><option value="LG">LG</option><option value="Doosan">두산</option><option value="KT">KT</option><option value="SSG">SSG</option><option value="Lotte">롯데</option><option value="Hanwha">한화</option><option value="NC">NC</option><option value="Kiwoom">키움</option></select></div>
+            
+            <div class="input-group"><label>포지션</label><select id="p-pos" onchange="changePos()"><option value="타자">타자 (Batter)</option><option value="투수">투수 (Pitcher)</option></select></div>
+            <div class="input-group"><label>등번호</label><input type="number" id="p-number" placeholder="No. (1~99)" min="1" max="99"></div>
+
+            <div id="batter-opts">
+                <div class="input-group"><label>타격 스타일</label><select id="p-bat-style"><option value="거포">💪 거포형</option><option value="교타">👟 교타자</option><option value="밸런스">⚖️ 밸런스형</option></select></div>
+                <div class="input-group"><label>타석</label><select id="p-bat-hand"><option value="우투우타">우투우타</option><option value="우투좌타">우투좌타</option><option value="좌투좌타">좌투좌타</option><option value="좌투우타">좌투우타</option></select></div>
+            </div>
+
+            <div id="pitcher-opts" style="display:none;">
+                <div class="input-group"><label>투구 스타일</label><select id="p-pit-style"><option value="구위">🔥 구위형</option><option value="제구">🎯 제구형</option><option value="밸런스">⚖️ 밸런스형</option></select></div>
+                <div class="input-group"><label>투구 손</label><select id="p-pit-hand"><option value="우투">우투</option><option value="좌투">좌투</option></select></div>
+            </div>
+            
+            <button class="wiz-btn" onclick="nextStep('final')">다음 설정</button>
+        </div>
+
+        <div id="step-final" class="step-screen">
+            <h2>👤 신체 및 히로인 (2/2)</h2>
+            
+            <div style="background:#222; padding:10px; border-radius:8px; margin-bottom:15px; border:1px solid #444;">
+                <div style="color:var(--accent-color); font-weight:bold; margin-bottom:10px;">내 신체 정보 (20세 고정)</div>
+                <div class="input-group"><label>체형 선택</label><select id="p-body-type">
+                    <option value="Slim">날렵함 (175cm/70kg)</option>
+                    <option value="Balance" selected>평균 (181cm/82kg)</option>
+                    <option value="Muscle">근육질 (185cm/95kg)</option>
+                    <option value="Giant">거구 (192cm/110kg)</option>
+                </select></div>
+            </div>
+
+            <div style="background:#222; padding:10px; border-radius:8px; margin-bottom:15px; border:1px solid #444;">
+                <div style="color:#ff69b4; font-weight:bold; margin-bottom:10px;">소꿉친구 설정</div>
+                <div class="input-group"><label>존재 여부</label><select id="h-exist" onchange="document.getElementById('h-custom-area').style.display = this.value==='있음'?'block':'none'"><option value="있음">있음</option><option value="없음">없음</option></select></div>
+                
+                <div id="h-custom-area">
+                    <div class="input-group"><label>외모 분위기</label><select id="h-appe">
+                        <option value="Random">랜덤</option>
+                        <option value="청순/러블리">청순/러블리</option>
+                        <option value="섹시/글래머">섹시/글래머</option>
+                        <option value="스트릿/힙합">스트릿/힙합</option>
+                        <option value="심플/놈코어">심플/놈코어</option>
+                        <option value="스포티/애슬레저">스포티/애슬레저</option>
+                    </select></div>
+                    <div class="input-group"><label>성격</label><select id="h-pers">
+                        <option value="Random">랜덤</option>
+                        <option value="활발/비글">활발/비글</option>
+                        <option value="츤데레">츤데레</option>
+                        <option value="도도/시크">도도/시크</option>
+                        <option value="4차원/엉뚱">4차원/엉뚱</option>
+                        <option value="헌신/천사">헌신/천사</option>
+                    </select></div>
+                    <div class="input-group"><label>체형</label><select id="h-body">
+                        <option value="Random">랜덤</option>
+                        <option value="슬렌더">슬렌더 (마름)</option>
+                        <option value="글래머">글래머 (볼륨)</option>
+                        <option value="육덕">육덕 (풍만)</option>
+                        <option value="모델">모델 (장신)</option>
+                        <option value="아담">아담 (단신)</option>
+                        <option value="탄탄">탄탄 (운동)</option>
+                    </select></div>
+                    <div class="input-group"><label>직업/신분</label><select id="h-job">
+                        <option value="대학생">대학생</option>
+                        <option value="직장인">고졸 취업(알바/직장)</option>
+                        <option value="연예인지망">연예인 지망생</option>
+                        <option value="공시생">재수/공시생</option>
+                    </select></div>
+                </div>
+            </div>
+
+            <div class="input-group"><label>게임 난이도</label><select id="diff-game"><option value="Rookie">루키 (쉬움)</option><option value="Pro">프로 (보통)</option><option value="Legend">레전드 (어려움)</option><option value="HELL">HELL (지옥)</option></select></div>
+            <div class="input-group"><label>연애 난이도</label><select id="diff-love"><option value="Pure">순애 (안전)</option><option value="Realistic">리얼 (현실적)</option><option value="Danger">위험 (매운맛)</option><option value="NTR_HELL">NTR HELL (막장)</option></select></div>
+            
+            <button class="wiz-btn" onclick="startGame()">GAME START</button>
+        </div>
+    </div>
+
+    <div id="game-app">
+        <div id="header">
+            <div style="display:flex; gap:5px;">
+                <div id="header-ap">⚡ 행동력: 2/2</div>
+                <div id="header-condition">❤️ 컨디션: 100</div>
+            </div>
+            <button id="header-skip-btn" onclick="openSkipModal()">⏩ SKIP</button>
+            <div id="util-bar">               
+                <div class="util-btn" id="phone-btn" onclick="openPhone()">📱</div>
+                <div class="util-btn" onclick="openSlotUI('save')">💾</div>
+                <div class="util-btn" onclick="openSlotUI('load')">📂</div>
+            </div>
+        </div>
+        
+        <nav id="top-nav">
+            <button id="tab-btn-story" class="nav-tab active" onclick="goTab('story')">📖<br>스토리</button>
+            <button id="tab-btn-myinfo" class="nav-tab" onclick="goTab('myinfo')">⚾<br>내정보</button>
+            <button id="tab-btn-stats" class="nav-tab" onclick="goTab('stats')">📊<br>기록</button>
+            <button id="tab-btn-team" class="nav-tab" onclick="goTab('team')">🏆<br>구단</button>
+            <button id="tab-btn-heroine" class="nav-tab" onclick="goTab('heroine')">💞<br>히로인</button>
+        </nav>
+
+        <div id="info-bar">
+            <span id="ui-info-bar-text">📍 서울 | 📅 25.12.1.Mon | 🕒 07:00</span>
+        </div>
+
+        <main id="main-content">
+            <div id="tab-story" class="tab-pane active"><div id="log-container"></div></div>
+            
+            <div id="tab-myinfo" class="tab-pane">
+                <div class="myinfo-container">
+                    <div class="myinfo-header">
+                        <span style="color:white; font-weight:bold; font-size:1.2rem;" id="ui-name">Name</span>
+                        <span class="ovr-badge" id="ui-ovr">OVR -</span>
+                    </div>
+                    <div id="ui-profile-detail" class="myinfo-detail">20세 / -cm / -kg / - / -</div>
+                </div>
+
+                <div class="sub-nav"><span class="sub-pill active" onclick="goSubInfo('assets')">💰 자산</span><span class="sub-pill" onclick="goSubInfo('abil')">⚡ 능력치</span><span class="sub-pill" onclick="goSubInfo('secret')">🔞 시크릿</span></div>
+                <div id="sub-info-assets" class="sub-view active">
+                    <div class="asset-card">
+                        <div style="color:#888; font-size:0.8rem;">총 보유 자산</div>
+                        <div class="asset-total" id="ui-funds">0원</div>
+                        <div class="asset-row"><span>연봉(세후)</span><span style="color:white;" id="ui-salary">0</span></div>
+                        <div class="asset-row"><span class="asset-clickable" onclick="showLedger('income')">이번 달 수입</span><span class="inc" id="ui-income">+0</span></div>
+                        <div class="asset-row"><span class="asset-clickable" onclick="showLedger('expense')">이번 달 지출</span><span class="exp" id="ui-expense">-0</span></div>
+                    </div>
+                    <div class="property-list">
+                        <div style="color:var(--accent-color); font-weight:bold; margin-bottom:10px; border-bottom:1px solid #333; padding-bottom:5px;">나의 재산 목록</div>
+                        <div class="prop-item"><div>🚗 차량</div><div id="ui-prop-car">없음</div><button class="prop-btn" onclick="openStore('car')">🛒 상점</button></div>
+                        <div class="prop-item"><div>🏠 주거</div><div id="ui-prop-house">본가</div><button class="prop-btn" onclick="openStore('house')">🛒 상점</button></div>
+                        <div class="prop-item"><div>👔 의류</div><div id="ui-prop-cloth">기본</div><button class="prop-btn" onclick="openStore('cloth')">🛒 상점</button></div>
+                        <div class="prop-item"><div>🔞 성인</div><div id="ui-prop-adult">-</div><button class="prop-btn" onclick="openStore('adult')">🛒 상점</button></div>
+                    </div>
+                </div>
+                <div id="sub-info-abil" class="sub-view"><div id="ui-stats-graph"></div></div>
+                <div id="sub-info-secret" class="sub-view"><div class="secret-panel" id="ui-secret-graph">잠김.</div></div>
+            </div>
+
+            <div id="tab-stats" class="tab-pane">
+                 <div class="sub-nav"><span class="sub-pill active" onclick="goSubStats('season')">🔥 이번 시즌</span><span class="sub-pill" onclick="goSubStats('career')">🌟 통산 기록</span></div>
+                <div id="sub-stats-season" class="sub-view active"><div id="stats-grid-season" class="stats-grid">데이터 없음</div></div>
+                <div id="sub-stats-career" class="sub-view"><div id="stats-grid-career" class="stats-grid">데이터 없음</div></div>
+            </div>
+
+            <div id="tab-team" class="tab-pane">
+                <div class="sub-nav">
+                    <span class="sub-pill active" onclick="goSubTeam('stats')">📈 구단 성적</span>
+                    <span class="sub-pill" onclick="goSubTeam('roster')">👥 로스터</span>
+                </div>
+                <div id="sub-team-stats" class="sub-view active">
+                    <table class="rank-table">
+                        <thead><tr><th>순위</th><th>팀</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>게임차</th></tr></thead>
+                        <tbody id="team-stats-tbody"><tr><td colspan="7">데이터 없음</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="sub-team-roster" class="sub-view">
+                    <div id="roster-list-container" class="roster-grid">로스터 데이터 없음</div>
+                </div>
+            </div>
+
+            <div id="tab-heroine" class="tab-pane">
+                <div id="heroine-list-view">
+                    <div class="heroine-manage-bar">
+                        <button class="hm-btn" onclick="document.getElementById('recruit-modal').style.display='flex'">+ 영입 (만남)</button>
+                        <button class="hm-btn" onclick="openDeleteModal('delete')">- 삭제 (차단)</button>
+                    </div>
+                    <div style="text-align:center; margin-bottom:10px;">
+                        <button class="hm-btn" style="font-size:0.8rem; padding:5px 10px;" onclick="openDeleteModal('restore')">📂 지난 인연 (복구)</button>
+                    </div>
+                    <div id="heroine-list-container"></div>
+                </div>
+                <div id="heroine-detail-view">
+                    <button onclick="closeHeroineDetail()" style="margin-bottom:15px; background:#333; color:white; border:none; padding:8px 15px; border-radius:8px;">◀ 목록</button>
+                    <div id="hd-header-area"></div>
+                    <div class="hd-bar-group"><div class="hd-bar-header"><div><span>호감도 (Love)</span><span id="hd-change-reason-love" class="hd-change-reason"></span></div><span id="txt-love">0%</span></div><div class="hd-bar-bg"><div id="bar-love" class="hd-bar-fill love" style="width:0%"></div></div></div>
+                    <div class="hd-bar-group"><div class="hd-bar-header"><div><span>NTR 진행도 (Corruption)</span><span id="hd-change-reason-ntr" class="hd-change-reason"></span></div><span id="txt-ntr">0%</span></div><div class="hd-bar-bg"><div id="bar-ntr" class="hd-bar-fill ntr" style="width:0%"></div></div></div>
+                    <div class="hd-section" id="hd-tags-c"></div>
+                    <div class="hd-section" id="hd-likes-c"></div>
+                    <div class="hd-section" id="hd-appearance-c"></div>
+                    <div class="hd-section" id="hd-body-c"></div>
+                    <div class="hd-section" id="hd-clothes-c"></div>
+                    <div class="hd-section" id="hd-mind-c"></div>
+                    <div class="hd-section" id="hd-secret-c"></div>
+                </div>
+            </div>
+        </main>
+
+        <div id="footer-area">
+            <div id="sub-actions"></div>
+            <div class="act-toggle-bar" onclick="toggleActionMenu()">▼ 메뉴 접기</div>
+            <div id="action-panel">
+                <div id="main-actions">
+                    <div class="act-btn train" onclick="performAction('train')">🏋️‍♂️<br>훈련</div>
+                    <div class="act-btn rest" onclick="performAction('rest')">🛌<br>휴식</div>
+                    <div class="act-btn date" onclick="performAction('date_target')">💞<br>데이트</div>
+                    <div class="act-btn etc" onclick="showSubMenu('etc')">🎸<br>기타<div id="etc-badge" class="etc-badge">0</div></div>
+                </div>
+            </div>
+            <div id="manual-input-area">
+                <button id="sleep-btn" style="width:100%; padding:15px; background:#444; color:#fff; border:none; display:none; border-radius:10px; font-weight:bold; margin-bottom:10px;" onclick="sleep()">🛌 오늘 하루 마치기 (취침)</button>
+                <div id="normal-input-group" style="display:flex; gap:8px; width:100%;">
+                    <input type="text" id="chat-input" placeholder="행동/대화 직접 입력" onkeypress="if(event.keyCode==13) sendInput()">
+                    <button id="chat-send-btn" onclick="sendInput()">GO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="phone-modal" class="modal-overlay">
+        <div class="phone-casing modal-box" style="background:#000; border-color:#333; padding:0;">
+            <div class="modal-close-btn" style="z-index:5000; top:50px; right:20px;" onclick="closePhone()">X</div>
+            <div class="power-btn" onclick="closePhone()"></div><div class="notch"></div>
+            <div id="ph-home" class="phone-screen active">
+                <h3 style="color:white; text-align:center; margin-top:20px;">20:25</h3>
+                <div class="home-grid">
+                    <div class="app-icon" id="app-msg-icon" onclick="openApp('msg')"><div class="icon-box bg-sms">💬</div>메시지<div class="app-badge">N</div></div>
+                    <div class="app-icon" id="app-insta-icon" onclick="openApp('insta')"><div class="icon-box bg-insta">📸</div>인스타<div class="app-badge">N</div></div>
+                    <div class="app-icon" onclick="openApp('gallery')"><div class="icon-box bg-secret">🖼️</div>갤러리</div>
+                </div>
+            </div>
+            <div id="ph-msg-list-view" class="phone-screen"><div class="app-header"><span class="back-btn" onclick="goHome()">◀</span><span>메시지</span><span></span></div><div id="msg-list" class="app-body"></div></div>
+            <div id="ph-msg-room-view" class="phone-screen"><div class="app-header"><span class="back-btn" onclick="openApp('msg')">◀</span><span id="msg-room-name">Name</span><span></span></div><div id="msg-bubbles" class="app-body" style="background:#000; overflow-y:auto; display:flex; flex-direction:column;"></div><div style="height:50px; background:#111; padding:5px; display:flex; gap:5px;"><input type="text" id="ph-input" style="flex:1; border-radius:15px;" placeholder="입력"><button onclick="sendPhMsg()" style="width:50px; border-radius:15px; background:#007aff; border:none; color:white;">전송</button></div></div>
+            <div id="ph-insta-list-view" class="phone-screen"><div class="app-header"><span class="back-btn" onclick="goHome()">◀</span><span>Instagram</span><span></span></div><div id="insta-profile-list" class="app-body"></div></div>
+            <div id="ph-insta-feed-view" class="phone-screen"><div class="app-header"><span class="back-btn" onclick="openApp('insta')">◀</span><span id="insta-feed-name">ID</span><span></span></div><div id="insta-feed-content" class="app-body"></div></div>
+            <div id="ph-gal-view" class="phone-screen"><div class="app-header"><span class="back-btn" onclick="goHome()">◀</span><span>갤러리</span><span></span></div><div class="gal-tabs"><div class="gal-tab active" onclick="switchGalTab('pure')">🟢 추억</div><div class="gal-tab" onclick="switchGalTab('ntr')">🔴 판도라</div></div><div id="gal-folders" class="folder-grid"></div><div id="gal-scenes" class="app-body" style="display:none;"></div></div>
+            <div class="home-bar-area" onclick="handleHomeBar()"><div class="home-bar"></div></div>
+      <script src="data.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
